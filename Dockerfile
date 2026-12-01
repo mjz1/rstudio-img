@@ -316,11 +316,18 @@ RUN R -e 'update.packages(ask=F)' && \
 # R 4.3 image installs from (2024-04). AsioHeaders is header-only, so taking it
 # from current CRAN is safe; everything else keeps the image's own repos.
 #
+# Likewise unigd (httpgd's renderer, also from r-universe) needs systemfonts
+# >= 1.3.0, newer than the frozen snapshots of the R 4.3 and 4.4 images: with
+# only the snapshot's systemfonts, unigd reports "dependency 'systemfonts' is
+# not available" and httpgd fails with it (broke the 2026-11-30 rebuild). So
+# systemfonts comes from current CRAN too; it is a compiled package, but its
+# dependencies are a handful of stable ones (cpp11, lifecycle, jsonlite, ...).
+#
 # install.packages() only *warns* when a package fails to build and R still
 # exits 0, so load each one afterwards and fail the RUN if it does not.
-RUN R -q -e 'install.packages("AsioHeaders", repos = "https://cloud.r-project.org")' && \
+RUN R -q -e 'install.packages(c("AsioHeaders", "systemfonts"), repos = "https://cloud.r-project.org")' && \
     R -q -e 'install.packages(c("languageserver", "httpgd"), repos = c("https://nx10.r-universe.dev", getOption("repos")))' && \
-    R -q -e 'for (p in c("languageserver", "httpgd")) { if (!requireNamespace(p, quietly = TRUE)) stop(p, " did not install"); cat(p, format(packageVersion(p)), "\n") }'
+    R -q -e 'for (p in c("systemfonts", "languageserver", "httpgd")) { if (!requireNamespace(p, quietly = TRUE)) stop(p, " did not install"); cat(p, format(packageVersion(p)), "\n") }'
 
 # Add image metadata labels.
 #
